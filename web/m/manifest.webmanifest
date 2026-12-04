@@ -1,0 +1,12 @@
+{
+  "name": "CHAP worker safety",
+  "short_name": "CHAP",
+  "start_url": "/m/",
+  "scope": "/m/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#111213",
+  "icons": [
+    {"src": "/m/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHAP · Site dashboard</title>
+  <link rel="icon" href="/m/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>CHAP<span>combined worker risk</span></h1>
+    <span id="demo-badge" class="badge demo hidden" title="Simulated crew: generated signals through the real models">DEMO</span>
+    <nav class="tabs" aria-label="Sections">
+      <button data-tab="crew" class="on">Crew</button>
+      <button data-tab="checkins">Check-ins</button>
+      <button data-tab="models">Models</button>
+      <button data-tab="system">System</button>
+    </nav>
+    <div class="spacer"></div>
+    <label class="small muted"><input type="checkbox" id="speak-toggle"> Speak new alerts</label>
+    <select id="lang" aria-label="Alert language" class="small">
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
+    <div class="health" id="health"><span class="dot"></span><span>connecting…</span></div>
+    <a href="/m/" class="small">Mobile app</a>
+    <button id="logout" class="hidden small">Log out</button>
+  </header>
+
+  <main>
+    <section id="login" class="login card hidden">
+      <h2>Supervisor login</h2>
+      <p class="muted small">Workers sign in on the mobile app at <a href="/m/">/m/</a>.</p>
+      <form id="login-form">
+        <input type="password" id="password" placeholder="Supervisor password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Log in</button>
+        <div class="error" id="login-error"></div>
+      </form>
+    </section>
+
+    <section id="tab-crew" class="layout">
+      <aside>
+        <div class="card">
+          <div class="card-head"><h2>Site overview</h2><span class="small muted" id="site-time"></span></div>
+          <div class="counts" id="counts"></div>
+          <div id="needs-supervisor"></div>
+          <div class="crew" id="crew"><div class="empty">Waiting for data…</div></div>
+        </div>
+      </aside>
+      <section id="detail"><div class="card empty">Select a worker.</div></section>
+    </section>
+
+    <section id="tab-checkins" class="hidden"></section>
+    <section id="tab-models" class="hidden"></section>
+    <section id="tab-system" class="hidden"></section>
+  </main>
+
+  <dialog id="dialog">
+    <div class="dhead"><h2 id="dialog-title"></h2><div class="noprint"><button id="dialog-print">Print</button> <button id="dialog-close">Close</button></div></div>
+    <div class="dbody" id="dialog-body"></div>
+  </dialog>
+</body>
+</html>

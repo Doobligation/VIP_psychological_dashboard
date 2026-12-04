@@ -1,6 +1,0 @@
-# Optional local CLI speech; the combined dashboard uses browser speech.
-pyttsx3>=2.90
-edge-tts>=7.0
-# Optional original posture replay's Kokoro speech:
-kokoro>=0.9.4
-soundfile

@@ -18,3 +18,12 @@ backend/live_output/
 backend/posture_connection_debug.log
 task_context.json
 task_context.tmp
+
+# CHAP local data: study data, the SQLite store, recordings and demo videos never go in git
+.local/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+media/
+node_modules/
+test-results/

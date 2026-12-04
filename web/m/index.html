@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111213">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>CHAP</title>
+  <link rel="manifest" href="/m/manifest.webmanifest">
+  <link rel="icon" href="/m/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/m/icon.svg">
+  <link rel="stylesheet" href="/m/m.css">
+  <script type="module" src="/m/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <b>CHAP</b>
+    <span id="who" class="who"></span>
+    <span id="net" class="net hidden">Offline · <span id="queued">0</span> waiting</span>
+    <button id="lang" class="ghost" aria-label="Language">ES</button>
+    <button id="menu" class="ghost" aria-label="Menu">⋯</button>
+  </header>
+  <nav id="menu-panel" class="menu hidden">
+    <button id="m-voice"></button>
+    <button id="m-notify"></button>
+    <button id="m-polar">Connect my chest strap</button>
+    <button id="m-logout">Log out</button>
+    <p id="m-polar-status" class="small"></p>
+  </nav>
+  <main id="app"><p class="center">Loading…</p></main>
+</body>
+</html>

@@ -1,137 +1,122 @@
-# VIP Integrated Risk Dashboard
+# CHAP: Construction Health and Alert Platform
 
-Combined from `VIP_psycosocial_dashboard-main(1).zip` and
-`autorobotics-construction-main(1).zip` on November 30, 2026.
+CHAP combines four worker-state models into one system:
 
-| Pathway | Implementation used |
-| --- | --- |
-| Posture | VIP trained next-window Low/Medium/High model, window features and feedback state machine; optional calibrated pitch/roll decision rules |
-| Fatigue | AutoRobotics HR/RR → HRV → personal baseline → Low/Medium/High rules |
-| Frustration | AutoRobotics Empatica baseline, cause-specific decision rules and escalating feedback |
-| Mental demand | AutoRobotics saved ML model |
-| Check-ins and research | VIP worker responses, persistence and agreement statistics |
+| Model | Sensors | What it is | Team |
+| --- | --- | --- | --- |
+| Posture | Polar H10 chest accelerometer | Logistic regression forecasting next-second trunk-lean risk | Posture team |
+| Fatigue | Polar H10 heartbeats (or wrist beats) | HRV rules against a personal baseline | Fatigue / Team 3 |
+| Stress / frustration | Empatica wrist EDA and skin temperature | Extra-Trees on 12 window features | Team 3 |
+| Cognitive load | Empatica wrist EDA and skin temperature | SVC from the original biomarker package | Biomarker package |
 
-One dashboard, one Polar H10 browser connection for both posture and fatigue,
-and one shared feedback feed. Browser speech is opt-in; no voice model download is
-needed for the combined application. Historical charts remain available.
+Each model sits behind the same adapter interface. CHAP computes all four on one 30 s window every 10 s, fuses them into one combined risk with interaction rules, and raises one stream of alerts. It follows each alert until the worker's risk drops. One dashboard and one mobile app replace the earlier separate dashboards.
 
-## Quick start
+Design, evaluation and decisions: [docs/CHAP_ARCHITECTURE.md](docs/CHAP_ARCHITECTURE.md).
 
-Python 3.11 or 3.12 recommended. Run these commands inside the extracted `VIP_Integrated` folder:
+## Run it
+
+Python 3.12 (3.11 works).
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux instead:
-# source .venv/bin/activate
-python -m pip install -r requirements.txt
+source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python run.py --demo
 ```
 
-Open **http://127.0.0.1:8000**. This demo generates synthetic signals and runs the actual
-posture model, fatigue engine, frustration rules and feedback gates. One real second
-represents approximately one sensor minute; it repeats after a simulated hour.
-The simulation label is shown explicitly. Click **Enable spoken feedback** if desired.
+Then open:
+
+- **http://127.0.0.1:8000**: the supervisor dashboard.
+- **http://127.0.0.1:8000/m/**: the mobile app for workers and supervisors.
+
+`--demo` adds a simulated five-person crew, labelled "demo" everywhere it appears. It starts with 30 minutes of history, and each worker shows a different pattern:
+
+- W01: steady.
+- W02: repeated forward bending.
+- W03: building fatigue.
+- W04: stress episodes under high load.
+- W05: tired and bending on a hot site.
+
+In that history the simulated workers and supervisor answer most alerts, so the closed loop is already visible. Alerts raised after start-up are left for you to answer in the dashboard or the phone app.
+
+Use `--speed 4` to run the crew four times faster than real time. Use `--replay-posture 7` to also replay the posture team's real recording for participant 7.
 
 ## Real sensors
 
-1. Start `python run.py` without `--demo`.
-2. In Chrome or Edge, open the **Posture** tab, click **Connect Polar H10**, then
-   **Start session**. The same Bluetooth connection streams heartbeats for fatigue.
-   No separate `polar_coach.py` process is needed. Close other apps connected to the strap.
-3. Posture defaults to the supplied ML model. Its input assumes the original chest-axis
-   orientation; the first window collects a reference pose. To use the alternative
-   calibrated pitch/roll rules, run `python run.py --posture-mode dbr`, hold neutral for
-   the first calibration phase, then lean forward for the second as prompted.
-4. Fatigue establishes its personal baseline over approximately four minutes. Low and
-   Medium do not trigger high-risk feedback. Three High predictions trigger feedback;
-   Low/Medium resets the count. Fatigue predictions are minute-level; posture windows
-   contain ten downsampled readings, approximately one second.
-5. For live frustration and mental demand, configure your AWS credentials in the shell
-   or normal AWS credential chain and run in a second terminal:
+- **Polar H10 (posture and fatigue).** In Chrome or Edge, open **System → Connect a Polar H10** on the dashboard, or **Connect my chest strap** in the mobile app's menu. One Bluetooth connection streams the accelerometer and the heartbeats. Then calibrate the posture model:
+  1. Open the worker's detail view and choose **Posture calibration**.
+  2. Stand upright for the neutral pose.
+  3. Lean forward when prompted.
+- **Empatica EmbracePlus (stress and cognitive load).** Empatica uploads raw files to S3 every 30 minutes, so this data always arrives late. `tools/empatica_bridge.py` sends it to CHAP in *batch* mode. In batch mode CHAP scores every window and records the alerts that would have fired, but never sends them to anyone. The device has no real-time route: see [docs/REALTIME_RESEARCH.md](docs/REALTIME_RESEARCH.md).
+
+  ```bash
+  python tools/empatica_bridge.py --list                                # who has data today and yesterday
+  python tools/empatica_bridge.py --participant 11 --as W11 --poll 60   # keep sending new files
+  ```
+
+  The bridge reads AWS keys from the environment or `.env`. Enrollment names can identify people, so CHAP only ever receives the anonymised ID given with `--as`. Without `--as`, the ID is a hash of the enrollment name.
+- **Any other device** can post samples to `/api/ingest` or `/predict`. The format is in [chap/schema.py](chap/schema.py).
+
+## Logins and HTTPS
+
+On `127.0.0.1` with no secret set, logins are off for development. Any other address requires them:
 
 ```bash
-python backend/avro_stream_poller_with_ml.py
+# .env (never committed)
+CHAP_SECRET=<32+ random characters>
+CHAP_SUPERVISOR_PASSWORD=<supervisor password>
 ```
 
-The Empatica poller serves port **7000**; the dashboard serves **8000**.
-Override the dashboard's upstream URL with `BIOMARKER_API_URL`; override its port using
-`python run.py --port 8001`.
+```bash
+python run.py --host 0.0.0.0 --certfile cert.pem --keyfile key.pem
+python run.py --worker-code W03      # print W03's code for the mobile login
+```
 
-### Frustration inputs
+- Supervisors see the whole crew.
+- A worker signs in with their ID and code and sees only their own data.
+- Web Bluetooth and the mobile app's offline mode both need HTTPS when not on localhost.
 
-The newer source's frustration pathway is **rule-based, not its older frustration ML
-model**. It uses EDA, SCR, HR, RMSSD, SDNN and task observations against a three-minute
-personal baseline. The integrated panel shows missing inputs rather than treating them
-as Low. The first baseline samples are pending.
+## Layout
 
-Expand **Task context for frustration rules**, enter the exact live Empatica participant
-ID, and enter repeated failures, delay percentage, interruptions, waiting time and
-clarification requests. Zero means observed none. Saved observations apply to new
-samples for five minutes and must be renewed. The S3 feed must actually contain the
-required physiological measurements; missing SCR/HRV cannot be supplied by this form.
-Polar HRV is deliberately not substituted for Empatica measurements.
-
-Frustration feedback uses three consecutive High minute samples with cause-specific
-check-in, micro-break and continuing-High escalation. Duplicate timestamps do not count;
-participant changes and gaps over 90 seconds reset the dashboard coach. Missing model
-predictions retain the source engine's skip policy. If the poller catches up several
-minutes at once, `/latest` exposes only the newest sample; gaps reset the feedback gate
-rather than inventing missing predictions.
-
-## Project layout
-
-- `run.py`: combined launcher.
-- `backend/`: server, ingest, fatigue/frustration rules, bridges and check-ins.
-- `frontend/`: only files published by the HTTP server.
-- `posture/`: original VIP posture dataset, models, training, evaluation and documentation.
-- `models/`: AutoRobotics biomarker artifacts; only mental demand is loaded at runtime.
-- `tests/`, `pytest.ini`: original rule/check-in tests plus integration coverage.
-- `docs/MERGE_NOTES.md`: merge choices and validation details.
-- `docs/SOURCE_*.md`: original READMEs, retained as historical references; their old
-  commands and default ports do not override this README.
-
-The combined app publishes `/api/dashboard-data`, `/api/live-status`, `/api/posture/*`,
-`/api/fatigue/latest`, `/api/fatigue/beats`, `/api/feedback`, `/api/checkin/*` and
-`/api/task-context`. Check-ins persist under `backend/live_output/`.
+```
+run.py                 start the server
+config/chap.json       window, weights, interaction rules, alert timing, forecast, breaks
+chap/                  the combined system
+  schema.py            shared input / output format
+  features.py          time sync and shared features, computed once per window
+  adapters/            one adapter per model: required_features(), predict()
+  risk.py fusion.py    the 1-4 risk scale; weighted composite plus interaction rules
+  alerts.py            unified alerts, escalation, adaptive personal thresholds
+  insights.py          forecast, break recommender, end-of-shift summary
+  engine.py store.py   pipeline and SQLite storage
+  api.py auth.py       FastAPI app (/predict, /api/...) and logins
+  simulate.py          demo crew and the posture recording replay
+team_models/           each team's model, training code, saved Pipeline and model card
+web/                   dashboard;  web/m/ mobile PWA (worker and supervisor views)
+tools/                 Empatica S3 bridge
+tests/                 CHAP tests; the teams' own tests are in team_models/
+```
 
 ## Tests
 
 ```bash
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
+pip install -r requirements-dev.txt
+pytest
+node --test tests/js/polar.test.mjs    # Polar H10 frame parsing
 ```
 
-The saved posture pickle was produced with scikit-learn 1.9.0, while the biomarker
-models use 1.8.0. For the combined runtime, posture inference uses an exact numerical
-export of the original scaler and logistic-regression coefficients in
-`posture/models/posture_risk_portable.json`. It does not retrain or change the model.
-Original joblib artifacts remain included. After deliberately retraining posture,
-regenerate the portable artifact using its training environment:
+The tests cover:
 
-```bash
-python posture/posture_ml/portable.py posture/models/posture_risk_forecast_model.joblib posture/models/posture_risk_forecast_model_metadata.json posture/models/posture_risk_portable.json
-```
+- adapters against each team's standalone code;
+- the shared format and clocks;
+- latency;
+- sensor and model failures;
+- fusion, alerts and the closed loop;
+- real posture recordings replayed through CHAP;
+- the API, logins and the Empatica bridge.
 
-## Scope and retained tools
+The real frustration sessions stay out of git. To run that test too, set `CHAP_FRUSTRATION_DATA` to a local copy.
 
-This is a local, single-worker live-monitoring prototype with historical multi-worker
-views. It is not an authenticated multi-user deployment. Hardware Bluetooth and live
-AWS access require testing on your actual devices and account.
+## Data
 
-The original standalone Polar CLI (`backend/polar_coach.py`) is retained for offline
-rule research and recording replay; it still includes the older posture rules and is
-**not** the combined application's posture path. Do not run it against the same live
-strap while the combined dashboard is connected. The original EXG bundle is retained
-but its separate connection panel is not mounted in the combined UI.
-
-Optional standalone speech dependencies are in `requirements-voice.txt`; Python BLE
-recording dependencies are in `requirements-polar.txt`. The old posture replay is a
-separate port-7002 utility, not the merged demo. `backend/retrain_from_checkins.py` remains
-an explicit research command; changing an older frustration ML artifact has no effect
-on the active rule-based frustration pathway.
-
-Historical fatigue/stress composite chart scores are heuristic proxies, distinct from
-the live Polar fatigue panel. Models and rules remain research prototypes; a merge
-does not establish new predictive accuracy or real-world validation.
+Study data, the SQLite database and recordings live under `.local/`, which git ignores. Never commit participant data, enrollment names or device serials.
