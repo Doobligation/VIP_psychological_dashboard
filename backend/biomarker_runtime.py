@@ -9,6 +9,7 @@ import pandas as pd
 
 import frustration_math
 import frustration_rules
+from mental_demand_policy import predict_mental_demand
 
 # Frustration is RULES-ONLY and uses the Empatica wristband live feed only
 # (no Polar H10, no frustration ML model). Every signal is a percent change from a
@@ -159,7 +160,7 @@ class LiveBiomarkerPredictor:
                 "Frustration uses rules only (frustration_rules.py) on the Empatica feed: "
                 "EDA, SCR, HR, RMSSD and SDNN as percent change from a personal baseline.",
                 f"The first {BASELINE_MINUTES} minutes of a session set the baseline; frustration is not predicted until then.",
-                "Mental demand uses the ML model on EDA + temperature + session minute index.",
+                "Mental demand uses normalized EDA + normalized temperature + session minute index; accepted only at >=95% actual model confidence. Raw Celsius input is rejected.",
             ],
             "frustration": self._frustration_prediction(sample),
             "mental_demand": {
@@ -179,12 +180,6 @@ class LiveBiomarkerPredictor:
                 }
             ]
         )
-        md_label, md_conf = self._predict_with_confidence(self.mental_demand_model, md_features)
-        response["mental_demand"] = {
-            "label": md_label,
-            "confidence": md_conf,
-            "ready": True,
-            "reason": None,
-        }
+        response["mental_demand"] = predict_mental_demand(self.mental_demand_model, md_features)
 
         return response

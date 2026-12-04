@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import csv
 import json
 import math
 import threading
@@ -46,9 +47,11 @@ class LiveDashboardBridge:
         self.lock = threading.Lock()
 
         self.base_data = json.loads(self.base_json_path.read_text(encoding='utf-8'))
+        self.biomarker_data_path = self.base_json_path.parent / 'biomarker_data'
         self.raw_history = deque(maxlen=180)
         self.session_records = {'Frustration': [], 'Mental Demand': []}
         self.session_alerts = {'Frustration': [], 'Mental Demand': []}
+        self.saved_live_sessions = {'Frustration': [], 'Mental Demand': []}
         self.latest_sample: dict[str, Any] | None = None
         self.last_signature = None
         self.status = {
@@ -58,6 +61,119 @@ class LiveDashboardBridge:
             'last_update_at': None,
             'live_url': self.live_url,
         }
+        self._load_saved_live_sessions()
+
+    def _load_saved_live_sessions(self) -> None:
+        """Load previously downloaded biomarker CSVs as historical Live sessions.
+
+        The poller stores raw files by day and participant, but the in-memory
+        dashboard session is reset when a participant changes. Replaying the
+        saved rows here keeps prior live workers available after a restart or
+        participant change without changing the source files.
+        """
+        if not self.biomarker_data_path.exists():
+            return
+
+        for day_path in sorted(self.biomarker_data_path.iterdir()):
+            if not day_path.is_dir():
+                continue
+            for participant_path in sorted(day_path.iterdir()):
+                if not participant_path.is_dir():
+                    continue
+                samples = self._read_saved_samples(participant_path)
+                if not samples:
+                    continue
+
+                self.raw_history = deque(maxlen=180)
+                self.session_records = {'Frustration': [], 'Mental Demand': []}
+                self.session_alerts = {'Frustration': [], 'Mental Demand': []}
+                for payload in samples:
+                    self._append_saved_sample(payload)
+
+                participant_id = participant_path.name.split('-', 1)[0] or participant_path.name
+                for task_type in ('Frustration', 'Mental Demand'):
+                    records = copy.deepcopy(self.session_records[task_type])
+                    if not records:
+                        continue
+                    self.saved_live_sessions[task_type].append({
+                        'sessionId': f"live-history-{day_path.name}-{participant_path.name}-{task_type.lower().replace(' ', '-')}",
+                        'fileName': f'{day_path.name}/{participant_path.name}',
+                        'participantId': participant_id,
+                        'workerName': participant_id,
+                        'recordedDate': day_path.name,
+                        'mode': 'Live',
+                        'taskType': task_type,
+                        'groundTruthLabel': 'Recorded live model inference',
+                        'zone': 'Recorded Live Data',
+                        'records': records,
+                        'metrics': self._session_metrics(records),
+                        'alerts': copy.deepcopy(self.session_alerts[task_type]),
+                        'summary': self._session_summary(records),
+                    })
+
+        self.raw_history = deque(maxlen=180)
+        self.session_records = {'Frustration': [], 'Mental Demand': []}
+        self.session_alerts = {'Frustration': [], 'Mental Demand': []}
+
+    def _read_saved_samples(self, participant_path: Path) -> list[dict[str, Any]]:
+        signals = {
+            'eda': self._read_saved_signal(participant_path / 'eda.csv', 'eda_scl_usiemens'),
+            'temp': self._read_saved_signal(participant_path / 'temperature.csv', 'temperature_celsius'),
+            'pulse': self._read_saved_signal(participant_path / 'pulse-rate.csv', 'pulse_rate_bpm'),
+        }
+        timestamps = sorted(set().union(*(values.keys() for values in signals.values())))
+        participant_id = participant_path.name.split('-', 1)[0] or participant_path.name
+        samples = []
+        for timestamp in timestamps:
+            sample = {
+                'participant_id': participant_id,
+                'eda_time': timestamp,
+                'temp_time': timestamp,
+                'pulse_time': timestamp,
+                'updated_at': timestamp,
+                'eda': signals['eda'].get(timestamp),
+                'temp': signals['temp'].get(timestamp),
+                'pulse_rate': signals['pulse'].get(timestamp),
+                'predictions': {},
+                'note': 'Recorded biomarker data',
+            }
+            if any(value is not None for value in (sample['eda'], sample['temp'], sample['pulse_rate'])):
+                samples.append(sample)
+        return samples
+
+    @staticmethod
+    def _read_saved_signal(path: Path, value_column: str) -> dict[str, float]:
+        if not path.exists():
+            return {}
+        values = {}
+        with path.open(newline='', encoding='utf-8-sig') as handle:
+            for row in csv.DictReader(handle):
+                timestamp = row.get('timestamp_iso') or row.get('timestamp_unix')
+                value = row.get(value_column)
+                if not timestamp or value in (None, ''):
+                    continue
+                try:
+                    values[str(timestamp)] = float(value)
+                except (TypeError, ValueError):
+                    continue
+        return values
+
+    def _append_saved_sample(self, payload: dict[str, Any]) -> None:
+        point = {
+            'timestamp': self._format_timestamp(payload.get('updated_at')),
+            'eda': self._safe_float(payload.get('eda')),
+            'temp': self._safe_float(payload.get('temp')),
+            'pulse': self._safe_float(payload.get('pulse_rate')),
+            'frustration_label': 'pending',
+            'frustration_confidence': None,
+            'mental_label': 'pending',
+            'mental_confidence': None,
+        }
+        self.raw_history.append(point)
+        self.session_records['Frustration'].append(self._build_record(payload, point, task_type='Frustration'))
+        self.session_records['Mental Demand'].append(self._build_record(payload, point, task_type='Mental Demand'))
+        for task_type in ('Frustration', 'Mental Demand'):
+            self._maybe_add_alert(task_type)
 
     def start(self):
         thread = threading.Thread(target=self._poll_loop, daemon=True)
@@ -134,12 +250,42 @@ class LiveDashboardBridge:
 
             participant_id = payload.get('participant_id') or 'LIVE'
             if self.last_signature and participant_id != self.last_signature[0]:
+                self._archive_current_live_session(self.last_signature[0])
                 self.raw_history.clear()
                 self.session_records = {'Frustration': [], 'Mental Demand': []}
                 self.session_alerts = {'Frustration': [], 'Mental Demand': []}
 
             self.last_signature = signature
             self._append_live_sample(payload)
+
+    def _archive_current_live_session(self, participant_id: str) -> None:
+        """Keep the previous participant visible when the live stream switches."""
+        for task_type in ('Frustration', 'Mental Demand'):
+            records = copy.deepcopy(self.session_records[task_type])
+            if not records:
+                continue
+            recorded_date = records[0]['timestamp'][:10]
+            session_id = f"live-history-{recorded_date}-{participant_id}-{task_type.lower().replace(' ', '-')}"
+            archived = {
+                'sessionId': session_id,
+                'fileName': f'{recorded_date}/{participant_id}',
+                'participantId': participant_id,
+                'workerName': participant_id,
+                'recordedDate': recorded_date,
+                'mode': 'Live',
+                'taskType': task_type,
+                'groundTruthLabel': 'Recorded live model inference',
+                'zone': 'Recorded Live Data',
+                'records': records,
+                'metrics': self._session_metrics(records),
+                'alerts': copy.deepcopy(self.session_alerts[task_type]),
+                'summary': self._session_summary(records),
+            }
+            self.saved_live_sessions[task_type] = [
+                item for item in self.saved_live_sessions[task_type]
+                if item['sessionId'] != session_id
+            ]
+            self.saved_live_sessions[task_type].append(archived)
 
     def _append_live_sample(self, payload: dict[str, Any]):
         sample_time = payload.get('eda_time') or payload.get('temp_time') or payload.get('pulse_time') or payload.get('updated_at')
@@ -361,6 +507,8 @@ class LiveDashboardBridge:
 
             participant_id = (self.latest_sample or {}).get('participant_id') or 'LIVE'
             for task_type in ('Frustration', 'Mental Demand'):
+                data['categories'].setdefault(task_type, [])
+                data['categories'][task_type].extend(copy.deepcopy(self.saved_live_sessions[task_type]))
                 records = copy.deepcopy(self.session_records[task_type])
                 if not records:
                     continue
@@ -379,8 +527,7 @@ class LiveDashboardBridge:
                     'alerts': alerts,
                     'summary': self._session_summary(records),
                 }
-                data['categories'].setdefault(task_type, [])
-                data['categories'][task_type] = data['categories'][task_type] + [session]
+                data['categories'][task_type].append(session)
             return data
 
     def _session_metrics(self, records: list[dict[str, Any]]) -> dict[str, float]:

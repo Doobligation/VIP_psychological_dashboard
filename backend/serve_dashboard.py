@@ -77,6 +77,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = '/psychosocial_dashboard.html'
             return super().do_GET()
 
+        if path == '/mobile':
+            self.path = '/supervisor_mobile.html'
+            return super().do_GET()
+
+        if path == '/mobile-qr':
+            self.path = '/mobile_qr.html'
+            return super().do_GET()
+
         return super().do_GET()
 
     def do_POST(self):
@@ -187,6 +195,7 @@ if __name__ == '__main__':
         bridge.start()
     url = f'http://127.0.0.1:{PORT}/psychosocial_dashboard.html'
     print(f'Serving integrated dashboard at {url}')
+    print(f'Mobile supervisor view: http://127.0.0.1:{PORT}/mobile')
     print(f'Expecting live stream at {LIVE_STREAM_URL}')
     try:
         if os.environ.get("OPEN_BROWSER") == "1":

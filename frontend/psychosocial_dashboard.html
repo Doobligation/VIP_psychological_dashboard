@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VIP Integrated Risk Dashboard</title>
+  <title>CHAP | Closed Loop AI Prediction Platform</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --panel-2: #1f2937;
-      --text: #e5e7eb;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
-      --good: #22c55e;
+      --bg: #f5f8f5;
+      --panel: #ffffff;
+      --panel-2: #f7faf7;
+      --text: #17251c;
+      --muted: #65756a;
+      --accent: #25834b;
+      --good: #25834b;
       --warn: #f59e0b;
       --bad: #ef4444;
-      --line: #334155;
+      --line: #dfe8e0;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: linear-gradient(180deg, #0b1220 0%, #111827 100%);
+      background: radial-gradient(ellipse at 8% 0%, #e8f4e9 0, transparent 34%), var(--bg);
       color: var(--text);
     }
     .app { padding: 20px; max-width: 1500px; margin: 0 auto; }
@@ -37,10 +37,10 @@
       display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;
     }
     .panel {
-      background: rgba(17, 24, 39, 0.96);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e1e9e2;
       border-radius: 18px;
-      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 8px 24px rgba(28, 58, 35, 0.06);
     }
     .control-card { padding: 14px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
@@ -121,6 +121,44 @@
     .timeline-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 10px; }
     #checkinHistoryTable th, #checkinHistoryTable td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
     #checkinQuestionRows .demo-btn.primary { background: var(--accent); color: #082032; border-color: var(--accent); }
+    .title h1 { font-size: clamp(23px, 2.4vw, 31px); letter-spacing: -0.035em; }
+    .pill { background: #edf6ee; color: #32643d; border-color: #d5e8d7; }
+    .control-card, .detail-card, .sidebar { background: #fff; }
+    .worker-card, .stat-box, .alert-item, .zone-item { background: #f8fbf8; border-color: #e5ede5; }
+    .worker-card:hover { border-color: #9fc9a5; }
+    .worker-card.active { border-color: #8fbd96; background: #edf7ee; }
+    .badge.normal, .badge.low { background: #e6f4e8; color: #28653a; }
+    .badge.caution, .badge.medium { background: #fff4dc; color: #8b5c09; }
+    .badge.high { background: #fde9e7; color: #a33b34; }
+    .progress { background: #e8eee8; }
+    .tab-bar { border-color: #dfe8e0; }
+    .tab-btn:hover { color: #234d30; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    select, input:not([type="range"]) { background: #fbfdfb !important; color: var(--text) !important; border-color: #d8e3d9 !important; }
+    select:focus, input:focus { outline: 2px solid #b8d9bd; outline-offset: 1px; }
+    .demo-btn { background: #f5f8f5; color: #294230; border-color: #d8e3d9; }
+    .demo-btn:hover { border-color: #91bd98; }
+    .demo-btn.primary { background: #27834a; color: #fff; border-color: #27834a; }
+    .demo-btn.primary:hover { background: #1f6f3d; }
+    .mobile-qr-button { cursor: pointer; font: inherit; font-weight: 700; }
+    #mobileQrDialog { width: min(92vw, 620px); padding: 0; border: 0; border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+    #mobileQrDialog::backdrop { background: rgba(12, 25, 16, .62); }
+    .mobile-qr-dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f5f8f5; border-bottom: 1px solid var(--line); }
+    .mobile-qr-dialog-head h2 { margin: 0; font-size: 18px; }
+    .mobile-qr-close { border: 1px solid #cbd8cd; background: white; border-radius: 9px; padding: 8px 12px; cursor: pointer; font: inherit; }
+    #mobileQrFrame { display: block; width: 100%; height: 540px; border: 0; background: white; }
+    .recommendation { color: #335b3b; background: #eff7ef; border-color: #dcebdd; }
+    .system-message-text { color: #283b2c; }
+    .system-message-label { color: #a33b34; }
+    .system-message-banner.kind-episode_ended { border-color: #c9e2cc; background: #eff7ef; }
+    .system-message-banner.kind-episode_ended .system-message-label { color: #32643d; }
+    input[type="range"] { accent-color: var(--accent); }
+    @media (max-width: 700px) {
+      .app { padding: 14px; }
+      .header { flex-direction: column; }
+      .pill-row { gap: 7px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 1200px) {
       .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .layout { grid-template-columns: 1fr; }
@@ -130,13 +168,21 @@
   </style>
 </head>
 <body>
+  <dialog id="mobileQrDialog" aria-labelledby="mobileQrTitle">
+    <div class="mobile-qr-dialog-head">
+      <h2 id="mobileQrTitle">Open the mobile supervisor view</h2>
+      <button type="button" class="mobile-qr-close" id="closeMobileQr">Close</button>
+    </div>
+    <iframe id="mobileQrFrame" title="QR code for the mobile supervisor view" src="/mobile-qr"></iframe>
+  </dialog>
   <div class="app">
     <div class="header">
       <div class="title">
-        <h1>VIP Integrated Risk Dashboard</h1>
-        <p>Posture, fatigue, frustration and mental demand in one monitoring application.</p>
+        <h1>CHAP <span style="color:var(--accent);font-weight:500">·</span> Closed Loop AI Prediction Platform</h1>
+        <p>Human-centered insights for posture, fatigue, frustration and mental demand.</p>
       </div>
       <div class="pill-row">
+        <button type="button" class="pill demo-btn mobile-qr-button" id="showMobileQr">Show mobile QR</button>
         <div class="pill" id="sourcePill"></div>
         <div class="pill" id="liveStatusPill">Live stream: checking...</div>
         <div class="pill">Actionable alerts</div>
@@ -176,11 +222,17 @@
       <div class="panel control-card">
         <label for="modeFilter">Mode filter</label>
         <select id="modeFilter">
-          <option value="All">All modes</option>
-          <option value="Active">Active</option>
-          <option value="Passive">Passive</option>
-          <option value="Live">Live</option>
+          <option value="Live" selected>Live data</option>
         </select>
+      </div>
+      <div class="panel control-card">
+        <label for="workerSearch">Worker/name search</label>
+        <input id="workerSearch" type="search" placeholder="RAL or ROHIT" autocomplete="off" />
+      </div>
+      <div class="panel control-card">
+        <label for="recordedDateFilter">Recorded date</label>
+        <input id="recordedDateFilter" type="date" />
+        <div class="small">Search saved live sessions by day</div>
       </div>
     </div>
 
@@ -255,7 +307,7 @@
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" id="secondary-monitoring-panels" hidden>
           <div class="panel detail-card">
             <div class="detail-head">
               <h3>Live alert queue</h3>
@@ -366,7 +418,9 @@
     const state = {
       category: null,
       riskFilter: 'All',
-      modeFilter: 'All',
+      modeFilter: 'Live',
+      workerSearch: '',
+      recordedDate: '',
       workerId: null,
       playbackPercent: 100,
       initialized: false,
@@ -375,6 +429,8 @@
     const taskSelect = document.getElementById('taskSelect');
     const riskFilter = document.getElementById('riskFilter');
     const modeFilter = document.getElementById('modeFilter');
+    const workerSearch = document.getElementById('workerSearch');
+    const recordedDateFilter = document.getElementById('recordedDateFilter');
     const timeSlider = document.getElementById('timeSlider');
     const sourcePill = document.getElementById('sourcePill');
     const liveStatusPill = document.getElementById('liveStatusPill');
@@ -416,6 +472,14 @@
       });
       modeFilter.addEventListener('change', () => {
         state.modeFilter = modeFilter.value;
+        render();
+      });
+      workerSearch.addEventListener('input', () => {
+        state.workerSearch = workerSearch.value;
+        render();
+      });
+      recordedDateFilter.addEventListener('change', () => {
+        state.recordedDate = recordedDateFilter.value;
         render();
       });
       timeSlider.addEventListener('input', () => {
@@ -470,7 +534,9 @@
 
     function currentSessions() {
       if (!DATA || !state.category) return [];
-      return DATA.categories[state.category] || [];
+      // The queue is intentionally live-only. Historical P1-P19 demo sessions
+      // remain in dashboard_data.json but are not shown in this workflow.
+      return (DATA.categories[state.category] || []).filter(session => session.mode === 'Live');
     }
 
     function playbackIndex(records, session) {
@@ -488,6 +554,11 @@
       const rec = getCurrentRecord(session);
       if (!rec) return false;
       if (state.modeFilter !== 'All' && session.mode !== state.modeFilter) return false;
+      const query = state.workerSearch.trim().toLowerCase();
+      const sessionDate = session.recordedDate || rec.timestamp.slice(0, 10);
+      if (query && ![session.workerName, session.participantId, sessionDate, session.fileName]
+        .some(value => String(value || '').toLowerCase().includes(query))) return false;
+      if (state.recordedDate && sessionDate !== state.recordedDate) return false;
       if (state.riskFilter === 'High') return rec.riskBand === 'High';
       if (state.riskFilter === 'Caution') return ['High', 'Caution'].includes(rec.riskBand);
       if (state.riskFilter === 'Normal') return rec.riskBand === 'Normal';
@@ -1420,6 +1491,16 @@
     })();
   </script>
 
+  <script>
+    (() => {
+      const dialog = document.getElementById('mobileQrDialog');
+      document.getElementById('showMobileQr').addEventListener('click', () => dialog.showModal());
+      document.getElementById('closeMobileQr').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
   <script type="module" src="./assets/integrated-panel.js"></script>
   <script type="module" src="./assets/posture-panel.js"></script>
 </body>

@@ -1,15 +1,12 @@
 # VIP Integrated Risk Dashboard
 
-Combined from `VIP_psycosocial_dashboard-main(1).zip` and
-`autorobotics-construction-main(1).zip` on November 30, 2026.
-
-| Pathway | Implementation used |
-| --- | --- |
-| Posture | VIP trained next-window Low/Medium/High model, window features and feedback state machine; optional calibrated pitch/roll decision rules |
-| Fatigue | AutoRobotics HR/RR → HRV → personal baseline → Low/Medium/High rules |
-| Frustration | AutoRobotics Empatica baseline, cause-specific decision rules and escalating feedback |
-| Mental demand | AutoRobotics saved ML model |
-| Check-ins and research | VIP worker responses, persistence and agreement statistics |
+| Pathway                | Implementation used                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Posture                | VIP trained next-window Low/Medium/High model, window features and feedback state machine; optional calibrated pitch/roll decision rules |
+| Fatigue                | AutoRobotics HR/RR → HRV → personal baseline → Low/Medium/High rules                                                                  |
+| Frustration            | AutoRobotics Empatica baseline, cause-specific decision rules and escalating feedback                                                    |
+| Mental demand          | AutoRobotics saved ML model                                                                                                              |
+| Check-ins and research | VIP worker responses, persistence and agreement statistics                                                                               |
 
 One dashboard, one Polar H10 browser connection for both posture and fatigue,
 and one shared feedback feed. Browser speech is opt-in; no voice model download is
@@ -33,6 +30,22 @@ Open **http://127.0.0.1:8000**. This demo generates synthetic signals and runs t
 posture model, fatigue engine, frustration rules and feedback gates. One real second
 represents approximately one sensor minute; it repeats after a simulated hour.
 The simulation label is shown explicitly. Click **Enable spoken feedback** if desired.
+
+### Mobile supervisor view
+
+Open `http://127.0.0.1:8000/mobile` for the phone-friendly crew view and
+`http://127.0.0.1:8000/mobile-qr` for a QR code that opens it on this same computer.
+The server stays bound to localhost. A QR containing `127.0.0.1` will not open this
+computer's page when scanned by a phone; phone access requires deliberately binding
+the server to the local network and using the computer's LAN IP. The QR page loads
+QRCode.js from a CDN; the mobile view itself uses the existing same-origin dashboard API.
+
+This is a supervisor crew view that sorts available sessions by latest risk and shows
+details when tapped. The prototype does not provide worker accounts, authentication,
+private per-worker access, acknowledgement persistence, push notifications, or escalation
+delivery. It also does not use HTTPS. Use only on a trusted local network and do not
+expose the server port publicly. A production rollout requires secure hosting and
+authenticated worker/supervisor roles before using real worker data.
 
 ## Real sensors
 

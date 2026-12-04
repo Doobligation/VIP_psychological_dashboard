@@ -532,7 +532,7 @@ def build_html(dataset: dict) -> str:
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" id="secondary-monitoring-panels" hidden>
           <div class="panel detail-card">
             <div class="detail-head">
               <h3>Live alert queue</h3>
