@@ -1,0 +1,121 @@
+{
+  "model": "cognitive_load",
+  "version": "cognitive-svc-1.0",
+  "team": "Cognitive load (mental demand) model from the original biomarker package",
+  "artifact": "mental_demand_model.joblib",
+  "artifact_sha256": "6c97a37e7c21cb91382c839b462080d5e4197ed7d5e0e9dcd9c017751d5ee4bc",
+  "libraries": {
+    "scikit-learn": "1.8.0"
+  },
+  "estimator": {
+    "family": "SVC (RBF kernel, class_weight balanced)",
+    "pipeline": "median imputer -> StandardScaler -> SVC(probability=True)"
+  },
+  "calibration": {
+    "deployed": "Platt scaling built into SVC(probability=True)",
+    "isotonic": "not done: the labelled mental-demand sessions are not in this repository"
+  },
+  "risk_mapping": "chap.risk.decision_score: class sets the level; Critical when P(high) >= 0.5",
+  "inputs": {
+    "signals": [
+      "EDA (wrist)",
+      "skin temperature (wrist)",
+      "minutes since session start"
+    ],
+    "features": [
+      "eda",
+      "temp",
+      "minute_index"
+    ],
+    "scaling": "EDA and temperature min-max scaled over the session so far (training files were min-max scaled per file)"
+  },
+  "classes": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "data": {
+    "samples": 182,
+    "sessions": 14,
+    "class_counts": {
+      "low": 96,
+      "high": 54,
+      "medium": 32
+    },
+    "files": [
+      "P10_Active_Medium.csv",
+      "P11_Active_High.csv",
+      "P12_Active_High.csv",
+      "P13_Active_Medium.csv",
+      "P16_Active_High.csv",
+      "P18_Active_Low.csv",
+      "P19_Active_High.csv",
+      "P1_Active_Medium.csv",
+      "P2_Active_Low.csv",
+      "P3_Active_High.csv",
+      "P5_Active_Medium.csv",
+      "P5_Active_low.csv",
+      "P7_Active_Medium.csv",
+      "P8_Active_Medium.csv"
+    ]
+  },
+  "evaluation": {
+    "method": "as reported in model_metadata.json (the split is not documented there)",
+    "deployed": {
+      "accuracy": 0.522,
+      "macro_f1": 0.5167,
+      "per_class": {
+        "low": {
+          "precision": 0.902,
+          "recall": 0.4792,
+          "f1": 0.6259,
+          "support": 96
+        },
+        "medium": {
+          "precision": 0.4068,
+          "recall": 0.75,
+          "f1": 0.5275,
+          "support": 32
+        },
+        "high": {
+          "precision": 0.3472,
+          "recall": 0.463,
+          "f1": 0.3968,
+          "support": 54
+        }
+      },
+      "confusion": {
+        "rows": "true",
+        "columns": "predicted",
+        "labels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "matrix": [
+          [
+            46,
+            11,
+            39
+          ],
+          [
+            0,
+            24,
+            8
+          ],
+          [
+            5,
+            24,
+            25
+          ]
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "52% accuracy on 14 sessions; the evaluation split is not documented, so it may include seen participants.",
+    "Live inputs use the session's running min/max, which is narrow early in a session; predictions in the first minutes are less reliable.",
+    "Trained on minute-level samples; CHAP feeds it the last minute's mean every 10 s.",
+    "In practice it reads mostly skin temperature against the session's range: below about 80 % of the range it predicts High for almost any EDA value, and at the session's warmest it predicts Low. Its High therefore often means 'skin cooler than earlier today'. Treat it as the weakest of the four models."
+  ]
+}

@@ -1,0 +1,381 @@
+{
+ "model": "frustration",
+ "version": "frustration-et-2.0",
+ "team": "Team 3 (frustration & fatigue)",
+ "created": "2026-12-04T02:13:00+00:00",
+ "artifact": "frustration_model.joblib",
+ "artifact_sha256": "64616dcb001442852847ac2e55e06d9d9c8ffd58faf842e51301729ce45c3855",
+ "libraries": {
+  "scikit-learn": "1.8.0",
+  "numpy": "2.5.5"
+ },
+ "estimator": {
+  "family": "extra-trees",
+  "n_estimators": 200,
+  "max_depth": 5,
+  "min_samples_leaf": 5,
+  "random_state": 0,
+  "normalization": "rolling-z",
+  "weights": "each session equal, classes balanced"
+ },
+ "calibration": {
+  "deployed": "none",
+  "evaluated": {
+   "method": "isotonic",
+   "class": "sklearn.calibration.CalibratedClassifierCV",
+   "cv": "GroupKFold(5) by participant"
+  },
+  "decision": "uncalibrated deployed: under LOPO, isotonic lowered accuracy, High recall and Brier score (see evaluation)"
+ },
+ "risk_mapping": "chap.risk.decision_score: class sets the level; Critical when P(high) >= 0.5",
+ "inputs": {
+  "signals": [
+   "EDA (uS, wrist)",
+   "skin temperature (C, wrist)"
+  ],
+  "rate_hz": 1,
+  "window_seconds": 60,
+  "min_seconds": 55,
+  "features": [
+   "eda_mean",
+   "eda_std",
+   "eda_slope",
+   "eda_range",
+   "eda_peaks",
+   "eda_peaks_small",
+   "eda_absdiff",
+   "eda_last",
+   "eda_skew",
+   "temp_mean",
+   "temp_slope",
+   "temp_std"
+  ]
+ },
+ "classes": [
+  "low",
+  "medium",
+  "high"
+ ],
+ "data": {
+  "participants": 15,
+  "sessions": 27,
+  "windows": 279,
+  "hop_seconds": 30,
+  "class_windows": {
+   "low": 126,
+   "medium": 93,
+   "high": 60
+  },
+  "labels": "per-session Low/Medium/High from the study protocol (file names)"
+ },
+ "evaluation": {
+  "method": "leave-one-participant-out; calibration folds inside each training fold",
+  "deployed": {
+   "accuracy": 0.6416,
+   "macro_f1": 0.5993,
+   "per_class": {
+    "low": {
+     "precision": 0.7458,
+     "recall": 0.6984,
+     "f1": 0.7213,
+     "support": 126
+    },
+    "medium": {
+     "precision": 0.6216,
+     "recall": 0.7419,
+     "f1": 0.6765,
+     "support": 93
+    },
+    "high": {
+     "precision": 0.44,
+     "recall": 0.3667,
+     "f1": 0.4,
+     "support": 60
+    }
+   },
+   "confusion": {
+    "rows": "true",
+    "columns": "predicted",
+    "labels": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "matrix": [
+     [
+      88,
+      23,
+      15
+     ],
+     [
+      11,
+      69,
+      13
+     ],
+     [
+      19,
+      19,
+      22
+     ]
+    ]
+   },
+   "calibration": {
+    "brier": 0.6224,
+    "ece": 0.2787
+   },
+   "risk_levels": {
+    "rows": "true class",
+    "columns": "CHAP risk level",
+    "table": {
+     "low": {
+      "Low": 88,
+      "Moderate": 23,
+      "High": 8,
+      "Critical": 7
+     },
+     "medium": {
+      "Low": 11,
+      "Moderate": 69,
+      "High": 12,
+      "Critical": 1
+     },
+     "high": {
+      "Low": 19,
+      "Moderate": 19,
+      "High": 20,
+      "Critical": 2
+     }
+    }
+   }
+  },
+  "isotonic": {
+   "accuracy": 0.5627,
+   "macro_f1": 0.4928,
+   "per_class": {
+    "low": {
+     "precision": 0.7083,
+     "recall": 0.6746,
+     "f1": 0.6911,
+     "support": 126
+    },
+    "medium": {
+     "precision": 0.5345,
+     "recall": 0.6667,
+     "f1": 0.5933,
+     "support": 93
+    },
+    "high": {
+     "precision": 0.2326,
+     "recall": 0.1667,
+     "f1": 0.1942,
+     "support": 60
+    }
+   },
+   "confusion": {
+    "rows": "true",
+    "columns": "predicted",
+    "labels": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "matrix": [
+     [
+      85,
+      28,
+      13
+     ],
+     [
+      11,
+      62,
+      20
+     ],
+     [
+      24,
+      26,
+      10
+     ]
+    ]
+   },
+   "calibration": {
+    "brier": 0.6637,
+    "ece": 0.1755
+   },
+   "risk_levels": {
+    "rows": "true class",
+    "columns": "CHAP risk level",
+    "table": {
+     "low": {
+      "Low": 85,
+      "Moderate": 28,
+      "High": 6,
+      "Critical": 7
+     },
+     "medium": {
+      "Low": 11,
+      "Moderate": 62,
+      "High": 15,
+      "Critical": 5
+     },
+     "high": {
+      "Low": 24,
+      "Moderate": 26,
+      "High": 10,
+      "Critical": 0
+     }
+    }
+   }
+  },
+  "uncalibrated": {
+   "accuracy": 0.6416,
+   "macro_f1": 0.5993,
+   "per_class": {
+    "low": {
+     "precision": 0.7458,
+     "recall": 0.6984,
+     "f1": 0.7213,
+     "support": 126
+    },
+    "medium": {
+     "precision": 0.6216,
+     "recall": 0.7419,
+     "f1": 0.6765,
+     "support": 93
+    },
+    "high": {
+     "precision": 0.44,
+     "recall": 0.3667,
+     "f1": 0.4,
+     "support": 60
+    }
+   },
+   "confusion": {
+    "rows": "true",
+    "columns": "predicted",
+    "labels": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "matrix": [
+     [
+      88,
+      23,
+      15
+     ],
+     [
+      11,
+      69,
+      13
+     ],
+     [
+      19,
+      19,
+      22
+     ]
+    ]
+   },
+   "calibration": {
+    "brier": 0.6224,
+    "ece": 0.2787
+   },
+   "risk_levels": {
+    "rows": "true class",
+    "columns": "CHAP risk level",
+    "table": {
+     "low": {
+      "Low": 88,
+      "Moderate": 23,
+      "High": 8,
+      "Critical": 7
+     },
+     "medium": {
+      "Low": 11,
+      "Moderate": 69,
+      "High": 12,
+      "Critical": 1
+     },
+     "high": {
+      "Low": 19,
+      "Moderate": 19,
+      "High": 20,
+      "Critical": 2
+     }
+    }
+   }
+  }
+ },
+ "selection": {
+  "report": "selection_report.json",
+  "nested_lopo_accuracy": 0.6559,
+  "fake_label_control": 0.5892,
+  "permutation_p_value": 0.0149
+ },
+ "feature_stats": {
+  "eda_mean": {
+   "mean": 0.1453015283174526,
+   "std": 0.28130339675411076,
+   "importance": 0.0288
+  },
+  "eda_std": {
+   "mean": 0.10284466466171664,
+   "std": 0.14151932786976557,
+   "importance": 0.0488
+  },
+  "eda_slope": {
+   "mean": 0.1909756110640799,
+   "std": 0.48070401451928535,
+   "importance": 0.0237
+  },
+  "eda_range": {
+   "mean": 0.39527317269171425,
+   "std": 0.5053658428344757,
+   "importance": 0.0584
+  },
+  "eda_peaks": {
+   "mean": 3.881720430107527,
+   "std": 3.995112055701477,
+   "importance": 0.2014
+  },
+  "eda_peaks_small": {
+   "mean": 5.333333333333333,
+   "std": 5.161200716068037,
+   "importance": 0.1978
+  },
+  "eda_absdiff": {
+   "mean": 0.024364335244142228,
+   "std": 0.031010366778636805,
+   "importance": 0.0946
+  },
+  "eda_last": {
+   "mean": 0.23141526394227896,
+   "std": 0.4602547093104172,
+   "importance": 0.0448
+  },
+  "eda_skew": {
+   "mean": 0.018949779853525375,
+   "std": 0.7087774410874568,
+   "importance": 0.0342
+  },
+  "temp_mean": {
+   "mean": -0.030553960654495112,
+   "std": 0.26552002482445924,
+   "importance": 0.168
+  },
+  "temp_slope": {
+   "mean": -0.051900984333376546,
+   "std": 0.3355924863822832,
+   "importance": 0.0698
+  },
+  "temp_std": {
+   "mean": 0.06919313395277851,
+   "std": 0.0741784103069527,
+   "importance": 0.0299
+  }
+ },
+ "limitations": [
+  "15 participants; per-session labels, so every window of a session shares one label.",
+  "Some person recognition remains: the same setup scores 59% on fake per-participant labels.",
+  "Not validated on construction-site recordings, which have no frustration labels."
+ ]
+}

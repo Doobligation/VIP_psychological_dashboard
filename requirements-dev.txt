@@ -1,2 +1,5 @@
 -r requirements.txt
-pytest>=8
+pytest==9.2.0
+httpx==0.29.0
+# Only for the posture team's chart scripts (team_models/posture/docs, results)
+matplotlib>=3.8

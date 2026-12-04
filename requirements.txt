@@ -1,9 +1,17 @@
-numpy>=1.26
-pandas>=2.2
+# CHAP runtime. Versions are pinned: the saved model pipelines (joblib) were built with these,
+# and scikit-learn in particular must match (team_models/*/model_card.json records the versions).
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
 scikit-learn==1.8.0
-joblib>=1.3
-requests>=2.31
-flask>=3
-boto3>=1.34
-python-dotenv>=1
-matplotlib>=3.8
+joblib==1.6.0
+threadpoolctl==3.8.0
+fastapi==0.165.1
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.55.0
+python-dotenv==1.2.4
+requests==2.34.2
+# Empatica S3 bridge (tools/empatica_bridge.py)
+boto3==1.44.18
+fastavro==1.14.0

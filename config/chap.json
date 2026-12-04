@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "window": {
+    "seconds": 30,
+    "step_seconds": 10,
+    "max_gap_seconds": 60,
+    "local_timezone": "America/New_York"
+  },
+  "signal_quality": {
+    "acc_resample_hz": 10,
+    "posture_min_readings_per_second": 7,
+    "posture_min_seconds": 10,
+    "hrv_window_seconds": 60,
+    "hrv_min_beats": 20,
+    "wrist_beat_tolerance": 0.2,
+    "wrist_beat_neighbours": 5,
+    "wrist_min_clean_fraction": 0.6,
+    "eda_floor_us": 0.05,
+    "scr_min_amplitude_us": 0.01,
+    "wear_min_percent": 50,
+    "wear_min_temperature_c": 27,
+    "wrist_settle_seconds": 300,
+    "stale_after_seconds": 30
+  },
+  "baselines": {
+    "recent_history_seconds": 1200,
+    "recent_min_seconds": 120
+  },
+  "models": {
+    "posture": {"title": "Posture", "weight": 0.30, "priority": 1},
+    "fatigue": {"title": "Fatigue", "weight": 0.30, "priority": 2},
+    "frustration": {"title": "Stress / frustration", "weight": 0.20, "priority": 4},
+    "cognitive_load": {"title": "Cognitive load", "weight": 0.20, "priority": 5}
+  },
+  "fusion": {
+    "floor_below_max": 1,
+    "rules": [
+      {"id": "fatigue_posture", "title": "Fatigue with poor posture", "when": {"fatigue": 3, "posture": 3},
+       "effect": "escalate", "priority": 0},
+      {"id": "heat_fatigue", "title": "Fatigue in heat", "when": {"fatigue": 2}, "heat_index_c": 32,
+       "effect": "escalate", "priority": 0},
+      {"id": "load_stress_break", "title": "High load and stress", "when": {"cognitive_load": 3, "frustration": 3},
+       "effect": "at_least_high", "priority": 3}
+    ]
+  },
+  "alerts": {
+    "consecutive_windows": 3,
+    "cooldown_seconds": 300,
+    "repeat_identical_after_seconds": 900,
+    "min_gap_between_alerts_seconds": 30,
+    "escalate_after_seconds": 120,
+    "resolve_after_windows": 3,
+    "adaptive_tracks": ["fatigue", "frustration", "cognitive_load"],
+    "adaptive_min_consecutive": 2,
+    "adaptive_max_consecutive": 6
+  },
+  "forecast": {
+    "history_minutes": 15,
+    "min_points": 12,
+    "horizons_minutes": [10, 15]
+  },
+  "breaks": {
+    "load_level": 2,
+    "load_budget_minutes": 45,
+    "rest_minutes_by_level": {"2": 5, "3": 10, "4": 15}
+  }
+}

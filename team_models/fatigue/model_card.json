@@ -1,0 +1,93 @@
+{
+ "model": "fatigue",
+ "version": "fatigue-dbr-1.1",
+ "team": "Fatigue (Team 3 / AutoRobotics framework sheet)",
+ "estimator": {
+  "family": "decision-based rules on HRV",
+  "source": "Complete Fatigue Prediction Framework Using Polar H10; Feedback System - Fatigue"
+ },
+ "calibration": {
+  "deployed": "none (rules)",
+  "isotonic": "not possible: no labelled fatigue sessions yet"
+ },
+ "risk_mapping": "rule level 1/2/3 -> Low/Moderate/High; Critical = the sheet's Very High band (2 of HR > +25 %, RMSSD < -40 %, SDNN < -35 %)",
+ "inputs": {
+  "signals": [
+   "RR intervals (Polar H10 chest strap, or wrist systolic peaks)"
+  ],
+  "features": [
+   "hr",
+   "rmssd",
+   "sdnn"
+  ],
+  "hrv_window_seconds": 60,
+  "baseline": "mean of the first 180 s of the session",
+  "smoothing_seconds": 60
+ },
+ "rules": {
+  "levels": {
+   "high": [
+    15,
+    -35,
+    -30
+   ],
+   "medium": [
+    10,
+    -25,
+    -20
+   ],
+   "conditions_needed": 2,
+   "columns": [
+    "HR % above",
+    "RMSSD % below",
+    "SDNN % below"
+   ]
+  },
+  "very_high": [
+   25,
+   -40,
+   -35
+  ],
+  "causes": {
+   "cardiovascular": [
+    "up",
+    "down2",
+    "down2"
+   ],
+   "prolonged_exertion": [
+    "up2",
+    "down2",
+    "down2"
+   ],
+   "heat": [
+    "up2",
+    "down",
+    "down"
+   ],
+   "sleep": [
+    "slight_up",
+    "down3",
+    "down2"
+   ],
+   "long_work": [
+    "up",
+    "down2",
+    "down2"
+   ]
+  },
+  "heat_skin_temp_c": 35.0
+ },
+ "classes": [
+  "low",
+  "medium",
+  "high"
+ ],
+ "evaluation": {
+  "deployed": null,
+  "note": "No labelled fatigue sessions exist yet; check-in answers are logged to build them."
+ },
+ "limitations": [
+  "Thresholds come from the framework sheet, not from data.",
+  "The baseline is the first 3 minutes of the session, so a worker who starts tired reads as normal."
+ ]
+}

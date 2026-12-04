@@ -1,6 +1,6 @@
 # Real-Time Options for EmbracePlus Data
 
-Research date: 2026-09-25. Device: Empatica EmbracePlus. Current pipeline: poll Empatica's S3 bucket (`avro_stream_poller_with_ml.py`).
+Research date: 2026-09-25. Device: Empatica EmbracePlus. Current pipeline: poll Empatica's S3 bucket (`tools/empatica_bridge.py`, which sends the data to CHAP in delayed batch mode).
 
 ## Bottom line
 
